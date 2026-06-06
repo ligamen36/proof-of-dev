@@ -59,7 +59,7 @@ async function getClient() {
  * Returns the database instance, or null if MongoDB is unavailable.
  * @returns {Promise<import('mongodb').Db|null>}
  */
-async function getDb() {
+export async function getDb() {
   const client = await getClient();
   return client ? client.db(MONGO_DB) : null;
 }

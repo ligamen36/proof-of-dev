@@ -19,6 +19,7 @@ import { randomUUID } from "crypto";
 import express from "express";
 import { getPush, closePush } from "./push.js";
 import { getLatestResult, getJobResult, ensureIndexes } from "./db.js";
+import { enqueueEVMTransaction } from "./queues.js";
 
 const app  = express();
 const PORT = parseInt(process.env.PORT ?? "8000", 10);
@@ -138,6 +139,36 @@ app.get("/profile/:address", async (req, res) => {
   } catch (err) {
     console.error("[api] Error fetching profile:", err);
     return res.status(500).json({ error: "Failed to fetch profile" });
+  }
+});
+
+/**
+ * POST /relay-tx
+ * Enqueue an EVM transaction to be relayed on-chain by the server.
+ * Body: { to: "0x...", data: "0x...", value: "10000000" }
+ */
+app.post("/relay-tx", async (req, res) => {
+  const { to, data = "0x", value = "0" } = req.body ?? {};
+
+  if (!to || !ETH_ADDRESS_RE.test(to)) {
+    return res.status(400).json({ error: "Invalid recipient Ethereum address" });
+  }
+
+  try {
+    const jobId = randomUUID();
+    const payload = JSON.stringify({
+      jobId,
+      type: "EVM_TX",
+      to: to.toLowerCase(),
+      data,
+      value
+    });
+
+    await push.send(payload);
+    return res.status(202).json({ job_id: jobId, status: "PENDING" });
+  } catch (err) {
+    console.error("[api] Failed to enqueue transaction:", err);
+    return res.status(500).json({ error: "Failed to enqueue transaction" });
   }
 });
 

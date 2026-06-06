@@ -18,7 +18,7 @@ const COLORS = {
 };
 
 const processes = [
-  { name: "next",   cmd: "node", args: ["node_modules/.bin/next", "dev"] },
+  { name: "next",   cmd: process.platform === "win32" ? "npx.cmd" : "npx", args: ["next", "dev"] },
   { name: "api",    cmd: "node", args: ["server/api.js"] },
   { name: "worker", cmd: "node", args: ["server/worker.js"] },
 ];
@@ -51,6 +51,7 @@ for (const { name, cmd, args } of processes) {
   const child = spawn(cmd, args, {
     stdio: ["ignore", "pipe", "pipe"],
     env: { ...process.env },
+    shell: process.platform === "win32"
   });
 
   pipe(name, child.stdout);
